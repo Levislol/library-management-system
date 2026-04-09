@@ -1,123 +1,640 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Library System</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg: #0f0f13;
+            --card-bg: rgba(26, 26, 36, 0.7);
+            --text: #e2e8f0;
+            --muted: #64748b;
+            --border: #2d2d3d;
+            --accent-purple: #7c3aed;
+            --accent-blue: #3b82f6;
+            --issue-color: #0d9488;
+            --return-color: #9333ea;
+            --delete-color: #e11d48;
+            --available-color: #16a34a;
+            --font-family: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
-            font-family: Arial;
+            font-family: var(--font-family);
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
             text-align: center;
-            margin-top: 50px;
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.05), rgba(59, 130, 246, 0.05));
         }
-        input, button {
-            padding: 10px;
-            margin: 5px;
+
+        header h2 {
+            font-weight: 700;
+            font-size: 2.2rem;
+            background: linear-gradient(to right, #cfabfa, #93c5fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
         }
+
+        header h2 svg {
+            width: 36px;
+            height: 36px;
+            fill: url(#grad1);
+        }
+
+        /* Main Grid Layout */
+        main {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            padding: 30px;
+            max-width: 1300px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media(min-width: 850px) {
+            main {
+                grid-template-columns: 350px 1fr;
+            }
+        }
+
+        /* Sidebar Containers */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Glass Cards */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(124, 58, 237, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 20px;
+            color: #fff;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+            display: inline-block;
+            width: 100%;
+            letter-spacing: 0.02em;
+        }
+
+        /* Inputs & Buttons */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px 16px;
+            background: #111116;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25), inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* Customizing select to match dark theme consistently */
+        select option {
+            background-color: var(--bg);
+            color: var(--text);
+        }
+
+        button {
+            cursor: pointer;
+            font-family: inherit;
+            border: none;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-gradient {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.35);
+        }
+
+        .btn-gradient:hover {
+            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.55);
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            background: #1f1f2e;
+            color: var(--text);
+            font-weight: 600;
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: #2a2a3e;
+            border-color: var(--muted);
+        }
+
+        /* Search Result Styling */
+        #result {
+            margin-top: 15px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        
+        .result-box {
+            background: rgba(0,0,0,0.3);
+            padding: 16px;
+            border-radius: 10px;
+            border-left: 4px solid var(--accent-blue);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        /* Table */
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+        }
+
+        .table-header h3 {
+            margin-bottom: 0;
+            border: none;
+            padding-bottom: 0;
+            width: auto;
+        }
+        
+        .table-header button {
+            width: auto;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
         table {
-            margin: auto;
-            margin-top: 20px;
+            width: 100%;
             border-collapse: collapse;
+            text-align: left;
         }
-        td, th {
-            border: 1px solid black;
-            padding: 10px;
+
+        th {
+            background: rgba(0,0,0,0.5);
+            color: var(--muted);
+            font-weight: 600;
+            padding: 18px 16px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.95rem;
+            color: #e2e8f0;
+            vertical-align: middle;
+        }
+
+        tr {
+            transition: background 0.2s ease;
+        }
+
+        tr:nth-child(even) {
+            background: rgba(255,255,255,0.015);
+        }
+
+        tr:hover {
+            background: rgba(255,255,255,0.04);
+        }
+
+        /* Status Badges */
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-available {
+            background: rgba(22, 163, 74, 0.1);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.3);
+        }
+
+        .badge-issued {
+            background: rgba(225, 29, 72, 0.1);
+            color: #fb7185;
+            border: 1px solid rgba(251, 113, 133, 0.3);
+        }
+
+        /* Action Buttons */
+        .action-btns {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-pill {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .btn-pill:hover {
+            opacity: 0.85;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        
+        .btn-pill:active {
+            transform: translateY(0);
+        }
+
+        .btn-issue { background: var(--issue-color); }
+        .btn-return { background: var(--return-color); }
+        .btn-delete { background: var(--delete-color); }
+
+        /* Loader */
+        .loader-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 60px;
+        }
+        
+        .spinner {
+            width: 45px;
+            height: 45px;
+            border: 4px solid rgba(124, 58, 237, 0.2);
+            border-top-color: var(--accent-purple);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 
+            to { transform: rotate(360deg); } 
+        }
+
+        /* Toast Container */
+        #toast-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 9999;
+        }
+
+        .toast {
+            background: rgba(30, 30, 42, 0.95);
+            backdrop-filter: blur(8px);
+            border-left: 4px solid var(--accent-blue);
+            color: #fff;
+            padding: 16px 24px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+            animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), fadeOut 0.4s ease 2.7s forwards;
+            min-width: 280px;
+        }
+
+        .toast-success { border-color: var(--available-color); }
+        .toast-error { border-color: var(--delete-color); }
+
+        @keyframes slideIn {
+            from { transform: translateX(120%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-10px); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted);
         }
     </style>
 </head>
 <body>
 
-<h2> Library Management System</h2>
+    <!-- SVG Definitions for Gradient Icons -->
+    <svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden;" version="1.1" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" style="stop-color:#cfabfa;stop-opacity:1" />
+          <stop offset="100%" style="stop-color:#93c5fd;stop-opacity:1" />
+        </linearGradient>
+      </defs>
+    </svg>
 
-<!-- Add Book -->
-<h3>Add Book</h3>
-<input id="title" placeholder="Title">
-<input id="author" placeholder="Author">
-<input id="status" placeholder="Status">
-<button onclick="addBook()">Add</button>
+    <header>
+        <h2>
+            <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20v-2H6.5a.5.5 0 0 0 0 1H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13zm16-11L14.5 12 12 9.5 9.5 12 7 8.5V4h13v4.5z"/></svg>
+            Library Management System
+        </h2>
+    </header>
 
-<!-- Search -->
-<h3>Search Book</h3>
-<input type="number" id="bookId" placeholder="Enter Book ID">
-<button onclick="getBook()">Search</button>
+    <main>
+        <!-- Sidebar container -->
+        <div class="sidebar">
+            <!-- Add Book Card -->
+            <div class="card">
+                <h3>Add Book</h3>
+                <div class="input-group">
+                    <input id="title" placeholder="Book Title" autocomplete="off">
+                    <input id="author" placeholder="Author Name" autocomplete="off">
+                    <select id="status">
+                        <option value="Available">Available</option>
+                        <option value="Issued">Issued</option>
+                    </select>
+                </div>
+                <button class="btn-gradient" onclick="addBook()">Add Book</button>
+            </div>
 
-<p id="result"></p>
+            <!-- Search Book Card -->
+            <div class="card">
+                <h3>Search Database</h3>
+                <div class="input-group">
+                    <input type="number" id="bookId" placeholder="Enter Book ID to search" autocomplete="off">
+                </div>
+                <button class="btn-secondary" onclick="getBook()">Search</button>
+                <div id="result"></div>
+            </div>
+        </div>
 
-<!-- Show All -->
-<h3>All Books</h3>
-<button onclick="getAllBooks()">Show All</button>
+        <!-- Main Display Container -->
+        <div class="card">
+            <div class="table-header">
+                <h3>All Books</h3>
+                <button class="btn-secondary" onclick="getAllBooks()" title="Refresh records">
+                    ↻ Refresh
+                </button>
+            </div>
+            
+            <div class="table-container">
+                <table id="table">
+                    <!-- Dynamic Table Content Populated by JSON Data-->
+                </table>
+            </div>
+        </div>
+    </main>
 
-<table id="table"></table>
+    <!-- Toast Notification Container -->
+    <div id="toast-container"></div>
 
-<script>
+    <script>
+        // Init exactly on load
+        window.onload = () => {
+            getAllBooks();
+        };
 
-    function addBook() {
-        fetch("http://localhost:8080/books/add", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                title: document.getElementById("title").value,
-                author: document.getElementById("author").value,
-                status: document.getElementById("status").value
+        // UI Feedback function replacing standard alert()
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerText = message;
+            
+            container.appendChild(toast);
+            
+            // Auto remove from DOM after 3000ms (matches fadeOut animation)
+            setTimeout(() => {
+                if(toast.parentElement) {
+                    toast.parentElement.removeChild(toast);
+                }
+            }, 3200); // slightly longer due to CSS animation execution
+        }
+
+        function addBook() {
+            const title = document.getElementById("title").value.trim();
+            const author = document.getElementById("author").value.trim();
+            const status = document.getElementById("status").value;
+
+            if(!title || !author) {
+                showToast("Title and Author are required fields!", "error");
+                return;
+            }
+
+            fetch("http://localhost:8080/books/add", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    title: title,
+                    author: author,
+                    status: status
+                })
             })
-        })
-            .then(res => res.json())
-            .then(data => alert("Book Added with ID: " + data.bookId));
-    }
-
-    function getBook() {
-        let id = document.getElementById("bookId").value;
-
-        fetch("http://localhost:8080/books/" + id)
             .then(res => res.json())
             .then(data => {
-                document.getElementById("result").innerHTML =
-                    "Title: " + data.title +
-                    "<br>Author: " + data.author +
-                    "<br>Status: " + data.status;
+                showToast(`Success: "Book Added with ID: #${data.bookId}"`, "success");
+                
+                // Clear input
+                document.getElementById("title").value = "";
+                document.getElementById("author").value = "";
+                
+                // Refresh list automatically after Add
+                getAllBooks();
+            })
+            .catch(err => {
+                showToast("System Error: Failed to add book.", "error");
+                console.error(err);
             });
-    }
+        }
 
-    function getAllBooks() {
-        fetch("http://localhost:8080/books/all")
+        function getBook() {
+            let id = document.getElementById("bookId").value.trim();
+            
+            if(!id) {
+                showToast("Please enter a valid Book ID.", "error");
+                return;
+            }
+
+            fetch("http://localhost:8080/books/" + id)
+            .then(res => res.text()) // Use res.text() to defensively catch blank responses when 404/not found
+            .then(text => {
+                const resultDiv = document.getElementById("result");
+                
+                if(!text) {
+                    resultDiv.innerHTML = `<div class="result-box" style="border-left-color: var(--delete-color)">Book not found in database.</div>`;
+                    showToast("Book not found.", "error");
+                    return;
+                }
+                
+                const data = JSON.parse(text);
+                const statClass = data.status && data.status.toLowerCase() === 'issued' ? 'badge-issued' : 'badge-available';
+                
+                resultDiv.innerHTML = `
+                    <div class="result-box">
+                        <strong>Title:</strong> ${data.title} <br>
+                        <strong>Author:</strong> ${data.author} <br>
+                        <div style="margin-top: 8px;"><strong>Status:</strong> <span class="badge ${statClass}">${data.status}</span></div>
+                    </div>`;
+                    
+                showToast("Book fetched successfully.", "success");
+            })
+            .catch(err => showToast("Error executing database search.", "error"));
+        }
+
+        function getAllBooks() {
+            const table = document.getElementById("table");
+            
+            // Add Loading Spinner State
+            table.innerHTML = `
+                <tr>
+                    <td colspan="5">
+                        <div class="loader-container">
+                            <div class="spinner"></div>
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+            fetch("http://localhost:8080/books/all")
             .then(res => res.json())
             .then(data => {
-                let table = "<tr><th>ID</th><th>Title</th><th>Author</th><th>Status</th><th>Actions</th></tr>";
-
-                data.forEach(book => {
-                    table += `<tr>
-                <td>${book.bookId}</td>
-                <td>${book.title}</td>
-                <td>${book.author}</td>
-                <td>${book.status}</td>
-                <td>
-                    <button onclick="issue(${book.bookId})">Issue</button>
-                    <button onclick="returnBook(${book.bookId})">Return</button>
-                    <button onclick="deleteBook(${book.bookId})">Delete</button>
-                </td>
-            </tr>`;
-                });
-
-                document.getElementById("table").innerHTML = table;
+                let html = `<thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Author</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                
+                if(data.length === 0) {
+                    html += `<tr><td colspan="5"><div class="empty-state">No books currently in database. Try adding one above.</div></td></tr>`;
+                } else {
+                    data.forEach(book => {
+                        const statusStr = book.status ? book.status : "Available";
+                        const isIssued = statusStr.toLowerCase() === 'issued' || statusStr.toLowerCase() === 'checked out';
+                        const badgeCls = isIssued ? 'badge-issued' : 'badge-available';
+                        
+                        html += `<tr>
+                                    <td><strong>#${book.bookId}</strong></td>
+                                    <td style="font-weight:600">${book.title}</td>
+                                    <td>${book.author}</td>
+                                    <td><span class="badge ${badgeCls}">${statusStr}</span></td>
+                                    <td>
+                                        <div class="action-btns">
+                                            <button class="btn-pill btn-issue" onclick="issue(${book.bookId})">Issue</button>
+                                            <button class="btn-pill btn-return" onclick="returnBook(${book.bookId})">Return</button>
+                                            <button class="btn-pill btn-delete" onclick="deleteBook(${book.bookId})">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>`;
+                    });
+                }
+                html += `</tbody>`;
+                table.innerHTML = html;
+            })
+            .catch(err => {
+                table.innerHTML = `<tr><td colspan="5"><div class="empty-state" style="color: var(--delete-color)">Failed to fetch books. Connection Error.</div></td></tr>`;
+                showToast("Network Error: Failed to fetch books data.", "error");
             });
-    }
+        }
 
-    function issue(id) {
-        fetch("http://localhost:8080/books/issue/" + id, { method: "PUT" })
-            .then(() => getAllBooks());
-    }
+        function issue(id) {
+            fetch("http://localhost:8080/books/issue/" + id, { method: "PUT" })
+            .then(() => {
+                showToast(`Book #${id} successfully marked as Issued!`, "success");
+                getAllBooks(); // Auto refresh
+            }).catch(err => showToast("Error executing issue command.", "error"));
+        }
 
-    function returnBook(id) {
-        fetch("http://localhost:8080/books/return/" + id, { method: "PUT" })
-            .then(() => getAllBooks());
-    }
+        function returnBook(id) {
+            fetch("http://localhost:8080/books/return/" + id, { method: "PUT" })
+            .then(() => {
+                showToast(`Book #${id} has been returned and is available!`, "success");
+                getAllBooks(); // Auto refresh
+            }).catch(err => showToast("Error executing return command.", "error"));
+        }
 
-    function deleteBook(id) {
-        fetch("http://localhost:8080/books/delete/" + id, { method: "DELETE" })
-            .then(() => getAllBooks());
-    }
+        function deleteBook(id) {
+            fetch("http://localhost:8080/books/delete/" + id, { method: "DELETE" })
+            .then(res => res.text()) // Since the backend returns a string "Book deleted"
+            .then(text => {
+                showToast(`System Record: Book #${id} deleted safely.`, "success");
+                getAllBooks(); // Auto refresh
+            }).catch(err => showToast("Error deleting book from database.", "error"));
+        }
 
-</script>
-
+    </script>
 </body>
 </html>

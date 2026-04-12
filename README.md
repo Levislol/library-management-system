@@ -1,11 +1,26 @@
-## 📷 Screenshots
+# Library Management System
 
-![Home](screenshots/home.png)
-![Add Book](screenshots/add.png)
-![Issue Book](screenshots/issue.png)
+## 📌 Description
+This is a Library Management System project developed to manage books, users, and transactions like issuing and returning books.
+
+## 🚀 Features
+- Add books
+- View books
+- Issue books
+- Return books
+
+## 🛠️ Tech Stack
+- Node.js
+- Express
+- MongoDB
+
+## ▶️ How to Run
+1. Clone the repository
+2. Run: npm install
+3. Run: npm start
 
 ## 📷 Screenshots
-(Add screenshots here)
+Screenshots are not included in this repository.
 
 ## 👩‍💻 Author
 Your Name

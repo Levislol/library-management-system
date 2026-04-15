@@ -141,6 +141,19 @@
 
         .view-section { display: none; }
         .view-section.active { display: block; }
+
+        /* Hide sidebar on Logs tab so the full-width log panel renders at the top */
+        main.logs-active .sidebar { display: none; }
+        main.logs-active #logsView { display: block !important; }
+
+        /* Log Status Badges */
+        .badge-active  { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+        .badge-returned { background: rgba(22,163,74,0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.35); }
+
+        /* Logs Filter Row */
+        .logs-filter-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+        .logs-filter-row select { width: auto; padding: 9px 14px; flex: 0 0 auto; }
+        .logs-filter-row input  { width: 160px; padding: 9px 14px; flex: 0 0 auto; }
     </style>
 </head>
 <body>
@@ -152,6 +165,7 @@
             <div class="tab-switcher-inner">
                 <button id="tab-books" class="tab-btn active" onclick="switchTab('books')">Books</button>
                 <button id="tab-members" class="tab-btn" onclick="switchTab('members')">Members</button>
+                <button id="tab-logs" class="tab-btn" onclick="switchTab('logs')">📋 Logs</button>
             </div>
         </div>
 
@@ -286,6 +300,49 @@
                 </div>
             </div>
         </div>
+
+        <!-- Logs View -->
+        <div id="logsView" class="view-section" style="grid-column: 1 / -1;">
+            <div class="card">
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="label">Total Logs</div>
+                        <div class="value" id="statLogTotal" style="color:#e2e8f0;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Active Issues</div>
+                        <div class="value" id="statLogActive" style="color:#fbbf24;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Returned</div>
+                        <div class="value" id="statLogReturned" style="color:#4ade80;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Fines Collected</div>
+                        <div class="value" id="statLogFines" style="color:#fb7185;">₹0</div>
+                    </div>
+                </div>
+
+                <div class="table-header">
+                    <h3>Borrowing History</h3>
+                    <div class="table-header-actions">
+                        <button class="btn-secondary" style="width:auto;padding:10px 16px;" onclick="loadAllLogs()">↻ Refresh</button>
+                    </div>
+                </div>
+
+                <div class="logs-filter-row">
+                    <button id="log-filter-all" class="btn-filter active" onclick="setLogFilter('all')">All Logs</button>
+                    <button id="log-filter-book" class="btn-filter" onclick="setLogFilter('book')">By Book ID</button>
+                    <button id="log-filter-member" class="btn-filter" onclick="setLogFilter('member')">By Member ID</button>
+                    <input type="number" id="logFilterId" placeholder="Enter ID..." style="display:none;" min="1">
+                    <button id="logFilterGoBtn" class="btn-secondary" style="display:none;width:auto;padding:9px 16px;" onclick="applyLogFilter()">Go</button>
+                </div>
+
+                <div class="table-container">
+                    <table id="logsTable"></table>
+                </div>
+            </div>
+        </div>
     </main>
 
     <!-- Issue Book Modal -->
@@ -398,18 +455,24 @@
         };
 
         function switchTab(tab) {
-            if(tab === 'books') {
-                document.getElementById('booksView').classList.add('active');
-                document.getElementById('membersView').classList.remove('active');
-                document.getElementById('tab-books').classList.add('active');
-                document.getElementById('tab-members').classList.remove('active');
+            const tabs = ['books', 'members', 'logs'];
+            tabs.forEach(t => {
+                document.getElementById(t + 'View').classList.remove('active');
+                document.getElementById('tab-' + t).classList.remove('active');
+            });
+            document.getElementById(tab + 'View').classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+
+            // Toggle sidebar visibility and logs-active class on main
+            const mainEl = document.querySelector('main');
+            if (tab === 'logs') {
+                mainEl.classList.add('logs-active');
             } else {
-                document.getElementById('booksView').classList.remove('active');
-                document.getElementById('membersView').classList.add('active');
-                document.getElementById('tab-books').classList.remove('active');
-                document.getElementById('tab-members').classList.add('active');
-                getAllMembers();
+                mainEl.classList.remove('logs-active');
             }
+
+            if (tab === 'members') getAllMembers();
+            if (tab === 'logs')    loadAllLogs();
         }
 
         document.addEventListener('click', (e) => {
@@ -999,6 +1062,134 @@
                 closeDeleteMemberModal();
                 handleMemberSearchLive();
             }).catch(() => showToast("Error deleting member", "error"));
+        }
+
+        // ========== LOGS TAB ========== //
+
+        let allLogsCache = [];
+        let activeLogFilter = 'all';
+
+        function setLogFilter(filter) {
+            activeLogFilter = filter;
+            document.querySelectorAll('.btn-filter').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('log-filter-all').classList.remove('active');
+            document.getElementById('log-filter-book').classList.remove('active');
+            document.getElementById('log-filter-member').classList.remove('active');
+            document.getElementById('log-filter-' + filter).classList.add('active');
+
+            const idInput  = document.getElementById('logFilterId');
+            const goBtn    = document.getElementById('logFilterGoBtn');
+
+            if (filter === 'all') {
+                idInput.style.display  = 'none';
+                goBtn.style.display    = 'none';
+                idInput.value = '';
+                renderLogsTable(allLogsCache);
+            } else {
+                idInput.placeholder = filter === 'book' ? 'Book ID...' : 'Member ID...';
+                idInput.style.display = 'inline-block';
+                goBtn.style.display   = 'inline-block';
+                idInput.value = '';
+            }
+        }
+
+        function applyLogFilter() {
+            const id = parseInt(document.getElementById('logFilterId').value);
+            if (!id || id < 1) return showToast('Please enter a valid ID', 'error');
+
+            const url = activeLogFilter === 'book'
+                ? `http://localhost:8080/transactions/book/${id}`
+                : `http://localhost:8080/transactions/member/${id}`;
+
+            document.getElementById('logsTable').innerHTML =
+                `<tr><td colspan="8"><div class="loader-container"><div class="spinner"></div></div></td></tr>`;
+
+            fetch(url)
+            .then(res => { if(!res.ok) throw new Error('Not found'); return res.json(); })
+            .then(data => renderLogsTable(data))
+            .catch(() => showToast('No records found for that ID', 'error'));
+        }
+
+        function loadAllLogs() {
+            document.getElementById('logsTable').innerHTML =
+                `<tr><td colspan="8"><div class="loader-container"><div class="spinner"></div></div></td></tr>`;
+            fetch('http://localhost:8080/transactions/all')
+            .then(res => res.json())
+            .then(data => {
+                allLogsCache = data;
+                updateLogStats(data);
+                // respect active filter
+                if (activeLogFilter === 'all') {
+                    renderLogsTable(data);
+                } else {
+                    const id = parseInt(document.getElementById('logFilterId').value);
+                    if (id) applyLogFilter(); else renderLogsTable(data);
+                }
+            })
+            .catch(() => showToast('Failed to load transaction logs', 'error'));
+        }
+
+        function updateLogStats(data) {
+            let active   = data.filter(t => t.status === 'Active').length;
+            let returned = data.filter(t => t.status === 'Returned').length;
+            let fines    = data.reduce((sum, t) => sum + (t.fineAmount || 0), 0);
+            document.getElementById('statLogTotal').innerText    = data.length;
+            document.getElementById('statLogActive').innerText   = active;
+            document.getElementById('statLogReturned').innerText = returned;
+            document.getElementById('statLogFines').innerText    = '₹' + fines.toFixed(2);
+        }
+
+        function renderLogsTable(data) {
+            const table = document.getElementById('logsTable');
+            let html = `<thead><tr>
+                <th>#</th>
+                <th>Book</th>
+                <th>Member</th>
+                <th>Issued</th>
+                <th>Due Date</th>
+                <th>Returned</th>
+                <th>Fine</th>
+                <th>Status</th>
+            </tr></thead><tbody>`;
+
+            if (!data || data.length === 0) {
+                html += `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">No transaction logs found.</td></tr></tbody>`;
+                table.innerHTML = html;
+                return;
+            }
+
+            data.forEach(tx => {
+                const statusBadge = tx.status === 'Active'
+                    ? `<span class="badge badge-active">Active</span>`
+                    : `<span class="badge badge-returned">Returned</span>`;
+
+                const fineRender = tx.fineAmount > 0
+                    ? `<span class="fine-red">₹${tx.fineAmount.toFixed(2)}</span>`
+                    : `<span class="fine-green">₹0</span>`;
+
+                const returnedDateStr = tx.returnedDate ? formatMemDate(tx.returnedDate) : '—';
+                const issuedDateStr   = tx.issuedDate   ? formatMemDate(tx.issuedDate)   : '—';
+                const dueDateStr      = tx.dueDate      ? formatMemDate(tx.dueDate)       : '—';
+
+                const bookTitle  = tx.book   ? `<strong>${tx.book.title}</strong><div style="font-size:0.78rem;color:var(--muted)">ID #${tx.book.bookId}</div>` : '—';
+                const memberName = tx.member ? `${tx.member.name}<div style="font-size:0.78rem;color:var(--muted)">ID #${tx.member.memberId}</div>` : '—';
+
+                const rowAccent = tx.status === 'Active' ? 'border-left:3px solid #fbbf24;' : '';
+
+                html += `<tr style="${rowAccent}">
+                    <td><strong>#${tx.transactionId}</strong></td>
+                    <td>${bookTitle}</td>
+                    <td>${memberName}</td>
+                    <td>${issuedDateStr}</td>
+                    <td>${dueDateStr}</td>
+                    <td>${returnedDateStr}</td>
+                    <td>${fineRender}</td>
+                    <td>${statusBadge}</td>
+                </tr>`;
+            });
+
+            html += '</tbody>';
+            table.innerHTML = html;
         }
 
     </script>

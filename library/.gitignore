@@ -1,0 +1,23 @@
+# Gradle build output
+.gradle/
+build/
+
+# IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temp files
+temp.js
+temp_build.js
+dump.html
+build_output.log

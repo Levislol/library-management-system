@@ -1,123 +1,1197 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Library System</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg: #0f0f13;
+            --card-bg: #1a1a24;
+            --text: #e2e8f0;
+            --muted: #64748b;
+            --border: #2d2d3d;
+            --accent-purple: #7c3aed;
+            --accent-blue: #3b82f6;
+            --issue-color: #0d9488;
+            --return-color: #9333ea;
+            --delete-color: #e11d48;
+            --edit-color: #3b82f6;
+            --available-color: #16a34a;
+            --font-family: 'Inter', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            font-family: Arial;
-            text-align: center;
-            margin-top: 50px;
+            font-family: var(--font-family); background-color: var(--bg);
+            color: var(--text); min-height: 100vh; display: flex; flex-direction: column;
         }
-        input, button {
-            padding: 10px;
-            margin: 5px;
-        }
-        table {
-            margin: auto;
-            margin-top: 20px;
-            border-collapse: collapse;
-        }
-        td, th {
-            border: 1px solid black;
-            padding: 10px;
-        }
+
+        header { padding: 20px 0; border-bottom: 1px solid var(--border); text-align: center; }
+        header h2 { font-weight: 700; font-size: 2.2rem; background: linear-gradient(to right, #cfabfa, #93c5fd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        main { display: grid; grid-template-columns: 1fr; gap: 24px; padding: 30px; max-width: 1400px; margin: 0 auto; width: 100%; }
+        @media(min-width: 850px) { main { grid-template-columns: 350px 1fr; } }
+
+        .sidebar { display: flex; flex-direction: column; gap: 24px; }
+        
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .card h3 { font-size: 1.25rem; margin-bottom: 20px; color: #fff; border-bottom: 1px solid var(--border); padding-bottom: 15px; width: 100%; }
+
+        .input-group { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+        input, select { width: 100%; padding: 14px 16px; background: #111116; border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: inherit; font-size: 0.95rem; }
+        input:focus, select:focus { outline: none; border-color: var(--accent-purple); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25); }
+        select option { background-color: var(--bg); color: var(--text); }
+
+        button { cursor: pointer; font-family: inherit; border: none; transition: all 0.25s ease; width: 100%; padding: 14px; border-radius: 10px; font-weight: 600; }
+        .btn-gradient { background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)); color: white; }
+        .btn-gradient:hover { box-shadow: 0 6px 20px rgba(124, 58, 237, 0.55); transform: translateY(-2px); }
+        .btn-secondary { background: #1f1f2e; color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: #2a2a3e; border-color: var(--muted); }
+
+        .table-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px; flex-wrap: wrap; gap: 15px;}
+        .table-header h3 { margin-bottom: 0; border: none; padding-bottom: 0; width: auto; }
+        .table-header-actions { display: flex; gap: 15px; align-items: flex-end;}
+        
+        .search-row { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; width:100%;}
+        .search-inputs { display: flex; gap: 10px; align-items: center; justify-content: flex-end; width: 100%; position: relative;}
+        .search-inputs input { width: 250px; margin: 0; padding: 10px 14px; }
+        .search-inputs button { width: auto; padding: 10px 16px; margin: 0; }
+        .id-dropdown { position: relative; width: 110px; }
+        .id-dropdown-selector { background: #1a1a24; border: 1px solid #2d2d3d; padding: 10px; border-radius: 20px; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; transition: border-color 0.2s, box-shadow 0.2s; user-select: none; }
+        .id-dropdown-selector.compulsory-glow { border-color: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.4); }
+        .id-dropdown-options { display: none; position: absolute; top: 110%; left: 0; width: 100%; background: #1a1a24; border: 1px solid #2d2d3d; border-radius: 8px; overflow-y: auto; max-height: 150px; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        .id-dropdown-options.show { display: block; }
+        .id-dropdown-option { padding: 10px; cursor: pointer; border-bottom: 1px solid #2d2d3d; font-size: 0.9rem; }
+        .id-dropdown-option:hover { background: rgba(124, 58, 237, 0.2); }
+        .id-dropdown-option:last-child { border-bottom: none; }
+        .warning-msg { color: #f59e0b; font-size: 0.8rem; display: none; font-weight: 600; margin-top: 4px; }
+        .check-icon { color: #16a34a; font-size: 1rem; margin-left: 5px; display: none; }
+
+        .table-container { overflow-x: auto; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background: rgba(0,0,0,0.5); color: var(--muted); padding: 18px 16px; font-size: 0.75rem; text-transform: uppercase; }
+        td { padding: 16px; border-bottom: 1px solid var(--border); font-size: 0.95rem; color: #e2e8f0; vertical-align: middle; }
+        tr:nth-child(even) { background: rgba(255,255,255,0.015); }
+        tr:hover { background: rgba(255,255,255,0.04); }
+        
+        .row-overdue { background: rgba(225, 29, 72, 0.1) !important; border-left: 4px solid var(--delete-color); }
+
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-flex; text-transform: uppercase; }
+        .badge-available { background: rgba(22, 163, 74, 0.1); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.3); }
+        .badge-issued { background: rgba(225, 29, 72, 0.1); color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.3); }
+        .badge-overdue { background: var(--delete-color); color: #fff; border: 1px solid var(--delete-color); margin-top: 5px; font-size: 0.65rem; }
+        .badge-genre-purple { background: rgba(124, 58, 237, 0.1); color: #c084fc; border: 1px solid rgba(124, 58, 237, 0.3); }
+        .badge-genre-blue { background: rgba(59, 130, 246, 0.1); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .badge-genre-amber { background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge-genre-pink { background: rgba(236, 72, 153, 0.1); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
+        .badge-genre-teal { background: rgba(20, 184, 166, 0.1); color: #2dd4bf; border: 1px solid rgba(20, 184, 166, 0.3); }
+
+        .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+        .btn-filter { background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; transition: all 0.2s; cursor: pointer; width: auto;}
+        .btn-filter:hover { background: rgba(255,255,255,0.1); }
+        .btn-filter.active { background: rgba(124, 58, 237, 0.2); color: #c084fc; border-color: var(--accent-purple); box-shadow: 0 0 10px rgba(124, 58, 237, 0.3); }
+
+        .group-header { background: transparent; font-weight: 700; color: #c084fc; font-size: 1.1rem; padding: 20px 16px 10px; box-shadow: inset 0 -1px 0 rgba(124, 58, 237, 0.3); letter-spacing: 0.5px;}
+
+        .action-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-pill { width: auto; padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; color: white; display: inline-block; cursor: pointer; border: none;}
+        .btn-pill:hover { opacity: 0.85; transform: translateY(-2px); }
+        .btn-issue { background: var(--issue-color); }
+        .btn-return { background: var(--return-color); }
+        .btn-delete { background: var(--delete-color); }
+        .btn-edit { background: var(--edit-color); }
+
+        .loader-container { display: flex; justify-content: center; padding: 60px; }
+        .spinner { width: 45px; height: 45px; border: 4px solid rgba(124, 58, 237, 0.2); border-top-color: var(--accent-purple); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #toast-container { position: fixed; bottom: 30px; right: 30px; display: flex; flex-direction: column; gap: 12px; z-index: 9999; }
+        .toast { background: rgba(30, 30, 42, 0.95); border-left: 4px solid var(--accent-blue); padding: 16px 24px; border-radius: 8px; animation: slideIn 0.4s, fadeOut 0.4s ease 2.7s forwards; min-width: 280px; box-shadow: 0 5px 15px rgba(0,0,0,0.5);}
+        .toast-success { border-color: var(--available-color); }
+        .toast-error { border-color: var(--delete-color); }
+        @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        /* Modals */
+        .modal-backdrop { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
+        .modal-backdrop.show { display: flex; }
+        .modal { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 24px; width: 100%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        .modal h3 { margin-bottom: 20px; font-size: 1.2rem; }
+        .modal p { margin-bottom: 20px;}
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+        /* Stats Cards */
+        .stats-row { display: flex; gap: 15px; margin-bottom: 24px; flex-wrap: wrap; }
+        .stat-card { flex: 1; min-width: 120px; background: rgba(255,255,255,0.02); padding: 16px; border-radius: 12px; text-align: center; border: 1px solid var(--border); box-shadow: inset 0 2px 10px rgba(0,0,0,0.2); }
+        .stat-card .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+        .stat-card .value { font-size: 1.8rem; font-weight: 700; margin-top: 6px; }
+        
+        .fine-red { color: #f87171; font-weight: 700; }
+        .fine-green { color: #4ade80; }
+
+        /* Tab Switcher */
+        .tab-switcher { grid-column: 1 / -1; display: flex; justify-content: center; margin-bottom: -10px; }
+        .tab-switcher-inner { background: var(--card-bg); padding: 5px; border-radius: 30px; border: 1px solid var(--border); display: inline-flex; gap: 5px; }
+        .tab-btn { background: transparent; color: var(--muted); border-radius: 25px; padding: 10px 30px; font-weight: 700; width: auto; transition: all 0.3s; }
+        .tab-btn:hover { color: var(--text); }
+        .tab-btn.active { background: rgba(124, 58, 237, 0.2); color: #c084fc; box-shadow: 0 0 10px rgba(124, 58, 237, 0.3); }
+
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        /* Hide sidebar on Logs tab so the full-width log panel renders at the top */
+        main.logs-active .sidebar { display: none; }
+        main.logs-active #logsView { display: block !important; }
+
+        /* Log Status Badges */
+        .badge-active  { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+        .badge-returned { background: rgba(22,163,74,0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.35); }
+
+        /* Logs Filter Row */
+        .logs-filter-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+        .logs-filter-row select { width: auto; padding: 9px 14px; flex: 0 0 auto; }
+        .logs-filter-row input  { width: 160px; padding: 9px 14px; flex: 0 0 auto; }
     </style>
 </head>
 <body>
+    <header>
+        <h2>Library Management System</h2>
+    </header>
+    <main>
+        <div class="tab-switcher">
+            <div class="tab-switcher-inner">
+                <button id="tab-books" class="tab-btn active" onclick="switchTab('books')">Books</button>
+                <button id="tab-members" class="tab-btn" onclick="switchTab('members')">Members</button>
+                <button id="tab-logs" class="tab-btn" onclick="switchTab('logs')">📋 Logs</button>
+            </div>
+        </div>
 
-<h2> Library Management System</h2>
+        <div class="sidebar">
+            <div class="card">
+                <h3>Add Book</h3>
+                <div class="input-group">
+                    <input id="title" placeholder="Book Title" autocomplete="off">
+                    <input id="author" placeholder="Author Name" autocomplete="off">
+                    <select id="genre">
+                        <option value="" disabled selected>Select Genre...</option>
+                        <option value="Fiction">Fiction</option>
+                        <option value="Non-Fiction">Non-Fiction</option>
+                        <option value="Science">Science</option>
+                        <option value="History">History</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Biography">Biography</option>
+                        <option value="Fantasy">Fantasy</option>
+                        <option value="Mystery">Mystery</option>
+                        <option value="Romance">Romance</option>
+                        <option value="Self-Help">Self-Help</option>
+                    </select>
+                    <select id="status">
+                        <option value="Available">Available</option>
+                        <option value="Issued">Issued</option>
+                    </select>
+                </div>
+                <button class="btn-gradient" onclick="addBook()">Add Book</button>
+            </div>
+            
+            <div class="card">
+                <h3>Add Member</h3>
+                <div class="input-group">
+                    <input id="memberName" placeholder="Full Name" autocomplete="off">
+                    <input id="memberEmail" type="email" placeholder="Email Address" autocomplete="off">
+                    <input id="memberPhone" placeholder="Phone Number" autocomplete="off">
+                </div>
+                <button class="btn-gradient" onclick="addMember()">Add Member</button>
+            </div>
+        </div>
 
-<!-- Add Book -->
-<h3>Add Book</h3>
-<input id="title" placeholder="Title">
-<input id="author" placeholder="Author">
-<input id="status" placeholder="Status">
-<button onclick="addBook()">Add</button>
+        <!-- Books View -->
+        <div id="booksView" class="view-section active">
+            <div class="card">
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="label">Total Books</div>
+                        <div class="value" id="statTotal" style="color: #e2e8f0;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Available</div>
+                        <div class="value" id="statAvailable" style="color: var(--available-color);">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Issued</div>
+                        <div class="value" id="statIssued" style="color: #c084fc;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Overdue</div>
+                        <div class="value" id="statOverdue" style="color: var(--delete-color);">0</div>
+                    </div>
+                </div>
 
-<!-- Search -->
-<h3>Search Book</h3>
-<input type="number" id="bookId" placeholder="Enter Book ID">
-<button onclick="getBook()">Search</button>
+                <div class="table-header">
+                    <h3>All Books</h3>
+                    <div class="table-header-actions">
+                        <div class="search-row">
+                            <div class="search-inputs">
+                                <div class="id-dropdown" id="idDropdownWrapper">
+                                    <div class="id-dropdown-selector" id="idDropdownBtn" onclick="toggleDropdown(event)">
+                                        <span>ID <span id="selectedIdText"></span><span class="check-icon" id="idCheck">✔</span></span>
+                                        <span>▼</span>
+                                    </div>
+                                    <div class="id-dropdown-options" id="idOptions">
+                                        <!-- Options injected here -->
+                                    </div>
+                                </div>
+                                <input type="text" id="searchInput" placeholder="Search title or author..." oninput="handleSearchLive()">
+                                <button class="btn-secondary" id="searchBtn" onclick="handleSearchLive()">Search</button>
+                                <button class="btn-secondary" onclick="getAllBooks()" title="Refresh records">↻ Refresh</button>
+                            </div>
+                            <div class="warning-msg" id="compulsoryWarning">Multiple matches found — please select an ID</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="filter-bar">
+                    <button id="filter-none" class="btn-filter active" onclick="setGroupFilter('None')">All</button>
+                    <button id="filter-author" class="btn-filter" onclick="setGroupFilter('Author')">By Author</button>
+                    <button id="filter-genre" class="btn-filter" onclick="setGroupFilter('Genre')">By Genre</button>
+                </div>
+                
+                <div class="table-container">
+                    <table id="table"></table>
+                </div>
+            </div>
+        </div>
 
-<p id="result"></p>
+        <!-- Members View -->
+        <div id="membersView" class="view-section">
+            <div class="card">
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="label">Total Members</div>
+                        <div class="value" id="statMembersTotal" style="color: #e2e8f0;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">With Active Issues</div>
+                        <div class="value" id="statMembersIssues" style="color: var(--accent-purple);">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">With Fines</div>
+                        <div class="value" id="statMembersFines" style="color: var(--delete-color);">0</div>
+                    </div>
+                </div>
 
-<!-- Show All -->
-<h3>All Books</h3>
-<button onclick="getAllBooks()">Show All</button>
+                <div class="table-header">
+                    <h3>All Members</h3>
+                    <div class="table-header-actions">
+                        <div class="search-row">
+                            <div class="search-inputs">
+                                <input type="text" id="memberSearchInput" placeholder="Search name or email..." oninput="handleMemberSearchLive()">
+                                <button class="btn-secondary" onclick="handleMemberSearchLive()">Search</button>
+                                <button class="btn-secondary" onclick="getAllMembers()" title="Refresh records">↻ Refresh</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table id="membersTable"></table>
+                </div>
+            </div>
+        </div>
 
-<table id="table"></table>
+        <!-- Logs View -->
+        <div id="logsView" class="view-section" style="grid-column: 1 / -1;">
+            <div class="card">
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="label">Total Logs</div>
+                        <div class="value" id="statLogTotal" style="color:#e2e8f0;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Active Issues</div>
+                        <div class="value" id="statLogActive" style="color:#fbbf24;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Returned</div>
+                        <div class="value" id="statLogReturned" style="color:#4ade80;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Fines Collected</div>
+                        <div class="value" id="statLogFines" style="color:#fb7185;">₹0</div>
+                    </div>
+                </div>
 
-<script>
+                <div class="table-header">
+                    <h3>Borrowing History</h3>
+                    <div class="table-header-actions">
+                        <button class="btn-secondary" style="width:auto;padding:10px 16px;" onclick="loadAllLogs()">↻ Refresh</button>
+                    </div>
+                </div>
 
-    function addBook() {
-        fetch("http://localhost:8080/books/add", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                title: document.getElementById("title").value,
-                author: document.getElementById("author").value,
-                status: document.getElementById("status").value
-            })
-        })
-            .then(res => res.json())
-            .then(data => alert("Book Added with ID: " + data.bookId));
-    }
+                <div class="logs-filter-row">
+                    <button id="log-filter-all" class="btn-filter active" onclick="setLogFilter('all')">All Logs</button>
+                    <button id="log-filter-book" class="btn-filter" onclick="setLogFilter('book')">By Book ID</button>
+                    <button id="log-filter-member" class="btn-filter" onclick="setLogFilter('member')">By Member ID</button>
+                    <input type="number" id="logFilterId" placeholder="Enter ID..." style="display:none;" min="1">
+                    <button id="logFilterGoBtn" class="btn-secondary" style="display:none;width:auto;padding:9px 16px;" onclick="applyLogFilter()">Go</button>
+                </div>
 
-    function getBook() {
-        let id = document.getElementById("bookId").value;
+                <div class="table-container">
+                    <table id="logsTable"></table>
+                </div>
+            </div>
+        </div>
+    </main>
 
-        fetch("http://localhost:8080/books/" + id)
-            .then(res => res.json())
-            .then(data => {
-                document.getElementById("result").innerHTML =
-                    "Title: " + data.title +
-                    "<br>Author: " + data.author +
-                    "<br>Status: " + data.status;
+    <!-- Issue Book Modal -->
+    <div class="modal-backdrop" id="issueModal">
+        <div class="modal">
+            <h3>Issue Book</h3>
+            <p>Select a member to issue <strong id="issueBookTitle"></strong> to:</p>
+            <div class="input-group">
+                <input type="hidden" id="issueBookId">
+                <select id="issueMemberSelect">
+                    <option value="" disabled selected>Loading members...</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeIssueModal()">Cancel</button>
+                <button class="btn-gradient" onclick="executeIssue()">Confirm Issue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Book Modal -->
+    <div class="modal-backdrop" id="editModal">
+        <div class="modal">
+            <h3>Edit Book</h3>
+            <div class="input-group">
+                <input type="hidden" id="editId">
+                <input id="editTitle" placeholder="Book Title">
+                <input id="editAuthor" placeholder="Author Name">
+                <select id="editGenre">
+                    <option value="" disabled>Select Genre...</option>
+                    <option value="Fiction">Fiction</option>
+                    <option value="Non-Fiction">Non-Fiction</option>
+                    <option value="Science">Science</option>
+                    <option value="History">History</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Biography">Biography</option>
+                    <option value="Fantasy">Fantasy</option>
+                    <option value="Mystery">Mystery</option>
+                    <option value="Romance">Romance</option>
+                    <option value="Self-Help">Self-Help</option>
+                </select>
+                <select id="editStatus">
+                    <option value="Available">Available</option>
+                    <option value="Issued">Issued</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeEditModal()">Cancel</button>
+                <button class="btn-gradient" onclick="saveEdit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Book Modal -->
+    <div class="modal-backdrop" id="deleteModal">
+        <div class="modal">
+            <h3>Confirm Deletion</h3>
+            <p>Are you sure you want to delete <strong id="deleteBookInfo"></strong>?</p>
+            <div class="modal-actions">
+                <input type="hidden" id="deleteId">
+                <button class="btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+                <button class="btn-gradient" style="background: var(--delete-color)" onclick="executeDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Member Modal -->
+    <div class="modal-backdrop" id="editMemberModal">
+        <div class="modal">
+            <h3>Edit Member</h3>
+            <div class="input-group">
+                <input type="hidden" id="editMemberId">
+                <input id="editMemberName" placeholder="Full Name">
+                <input id="editMemberEmail" placeholder="Email Address">
+                <input id="editMemberPhone" placeholder="Phone Number">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeEditMemberModal()">Cancel</button>
+                <button class="btn-gradient" onclick="saveEditMember()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Member Modal -->
+    <div class="modal-backdrop" id="deleteMemberModal">
+        <div class="modal">
+            <h3>Confirm Deletion</h3>
+            <p>Are you sure you want to delete <strong id="deleteMemberInfo"></strong>?</p>
+            <p id="deleteMemberWarning" style="color:var(--delete-color); font-weight:700; display:none; font-size:0.9rem;"></p>
+            <div class="modal-actions">
+                <input type="hidden" id="deleteMemberId">
+                <button class="btn-secondary" onclick="closeDeleteMemberModal()">Cancel</button>
+                <button class="btn-gradient" id="deleteMemberConfirmBtn" style="background: var(--delete-color)" onclick="executeDeleteMember()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script>
+        let searchResultsCache = [];
+        let allBooksCache = []; // specifically to cross-reference member metrics
+        let selectedFilterId = null;
+        let isIdCompulsory = false;
+        let debounceTimer;
+        let memberDebounceTimer;
+
+        window.onload = () => {
+            getAllBooks();
+        };
+
+        function switchTab(tab) {
+            const tabs = ['books', 'members', 'logs'];
+            tabs.forEach(t => {
+                document.getElementById(t + 'View').classList.remove('active');
+                document.getElementById('tab-' + t).classList.remove('active');
             });
-    }
+            document.getElementById(tab + 'View').classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
 
-    function getAllBooks() {
-        fetch("http://localhost:8080/books/all")
-            .then(res => res.json())
-            .then(data => {
-                let table = "<tr><th>ID</th><th>Title</th><th>Author</th><th>Status</th><th>Actions</th></tr>";
+            // Toggle sidebar visibility and logs-active class on main
+            const mainEl = document.querySelector('main');
+            if (tab === 'logs') {
+                mainEl.classList.add('logs-active');
+            } else {
+                mainEl.classList.remove('logs-active');
+            }
 
+            if (tab === 'members') getAllMembers();
+            if (tab === 'logs')    loadAllLogs();
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('idDropdownWrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                let dropdown = document.getElementById('idOptions');
+                if(dropdown) dropdown.classList.remove('show');
+            }
+        });
+
+        function toggleDropdown(e) {
+            e.stopPropagation();
+            document.getElementById('idOptions').classList.toggle('show');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => { if(toast.parentElement) toast.parentElement.removeChild(toast); }, 3100);
+        }
+
+        async function errorCheck(res) {
+            if(!res.ok) {
+                const text = await res.text();
+                try {
+                    const parsed = JSON.parse(text);
+                    if(parsed.error) throw new Error(parsed.error);
+                    if(parsed && typeof parsed === 'object') {
+                        let errors = [];
+                        for(let key in parsed) errors.push(parsed[key]);
+                        throw new Error(errors.join(" | "));
+                    }
+                } catch(e) { 
+                    throw new Error(e.message || "Action failed.");
+                }
+            }
+            return res.json().catch(() => ({})); 
+        }
+
+        // ---------- Date & Badges ---------- //
+        function isOverdue(dueDate) {
+            if(!dueDate) return false;
+            return new Date(dueDate) < new Date(new Date().setHours(0,0,0,0));
+        }
+
+        function formatMemDate(dateStr) {
+            if(!dateStr) return '-';
+            const d = new Date(dateStr);
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function getMemberBooksBadge(count) {
+            if(count === 0) return `<span class="badge" style="background:rgba(22,163,74,0.1); color:#4ade80; border:1px solid rgba(74,222,128,0.3)">0 books</span>`;
+            if(count > 0 && count < 3) return `<span class="badge" style="background:rgba(245,158,11,0.1); color:#fbbf24; border:1px solid rgba(245,158,11,0.3)">${count} books</span>`;
+            if(count >= 3) return `<span class="badge" style="background:rgba(225,29,72,0.1); color:#fb7185; border:1px solid rgba(251,113,133,0.3)">${count} books (MAX)</span>`;
+            return `<span class="badge">${count}</span>`;
+        }
+
+        // ---------- Add Entities ---------- //
+
+        function addBook() {
+            const title = document.getElementById("title").value.trim();
+            const author = document.getElementById("author").value.trim();
+            const genre = document.getElementById("genre").value;
+            const status = document.getElementById("status").value;
+
+            if(!title || !author || !genre) return showToast("Title, Author, and Genre are required fields!", "error");
+
+            fetch("http://localhost:8080/books/add", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, author, genre, status })
+            }).then(errorCheck).then(data => {
+                showToast(`Success: "Book Added with ID: #${data.bookId}"`, "success");
+                document.getElementById("title").value = "";
+                document.getElementById("author").value = "";
+                document.getElementById("genre").value = "";
+                getAllBooks();
+            }).catch(err => showToast(err.message, "error"));
+        }
+
+        function addMember() {
+            const name = document.getElementById("memberName").value.trim();
+            const email = document.getElementById("memberEmail").value.trim();
+            const phone = document.getElementById("memberPhone").value.trim();
+
+            if(!name || !email) return showToast("Name and Email are required!", "error");
+
+            fetch("http://localhost:8080/members/add", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, email, phone })
+            }).then(errorCheck).then(data => {
+                showToast(`New member ${data.name} added successfully!`, "success");
+                document.getElementById("memberName").value = "";
+                document.getElementById("memberEmail").value = "";
+                document.getElementById("memberPhone").value = "";
+                if(document.getElementById('membersView').classList.contains('active')) {
+                    getAllMembers();
+                }
+            }).catch(err => showToast(err.message, "error"));
+        }
+
+        // ---------- Books Rendering & Stats ---------- //
+
+        function updateStats(data) {
+            let total = data.length;
+            let available = 0;
+            let issued = 0;
+            let overdue = 0;
+
+            data.forEach(b => {
+                if(b.status === 'Available') available++;
+                if(b.status === 'Issued') issued++;
+                if(b.status === 'Issued' && isOverdue(b.dueDate)) overdue++;
+            });
+
+            document.getElementById('statTotal').innerText = total;
+            document.getElementById('statAvailable').innerText = available;
+            document.getElementById('statIssued').innerText = issued;
+            document.getElementById('statOverdue').innerText = overdue;
+        }
+
+        function getGenreBadgeColor(genre) {
+            if (!genre) return 'badge-genre-purple';
+            if (['Fiction', 'Fantasy'].includes(genre)) return 'badge-genre-purple';
+            if (['Science', 'Technology'].includes(genre)) return 'badge-genre-blue';
+            if (['History', 'Biography'].includes(genre)) return 'badge-genre-amber';
+            if (['Mystery', 'Romance'].includes(genre)) return 'badge-genre-pink';
+            if (['Non-Fiction', 'Self-Help'].includes(genre)) return 'badge-genre-teal';
+            return 'badge-genre-purple';
+        }
+
+        let activeGroupFilter = 'None';
+        function setGroupFilter(filter) {
+            activeGroupFilter = filter;
+            document.querySelectorAll('.btn-filter').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('filter-' + filter.toLowerCase()).classList.add('active');
+            let tableData = searchResultsCache;
+            if(selectedFilterId) tableData = searchResultsCache.filter(b => b.bookId === selectedFilterId);
+            renderTable(tableData);
+        }
+
+        function renderTable(data) {
+            const table = document.getElementById("table");
+            let html = `<thead><tr><th>ID</th><th>Details</th><th>Status</th><th>Assignment</th><th>Fine</th><th>Actions</th></tr></thead><tbody>`;
+            if(data.length === 0) {
+                html += `<tr><td colspan="6" style="text-align:center; padding: 40px; color: var(--muted)">No books found.</td></tr></tbody>`;
+                table.innerHTML = html;
+                return;
+            }
+
+            let groupedData = {};
+            if(activeGroupFilter === 'None') {
+                groupedData['All'] = data;
+            } else {
                 data.forEach(book => {
-                    table += `<tr>
-                <td>${book.bookId}</td>
-                <td>${book.title}</td>
-                <td>${book.author}</td>
-                <td>${book.status}</td>
-                <td>
-                    <button onclick="issue(${book.bookId})">Issue</button>
-                    <button onclick="returnBook(${book.bookId})">Return</button>
-                    <button onclick="deleteBook(${book.bookId})">Delete</button>
-                </td>
-            </tr>`;
+                    let key = activeGroupFilter === 'Author' ? (book.author || 'Unknown') : (book.genre || 'Unknown');
+                    if(!groupedData[key]) groupedData[key] = [];
+                    groupedData[key].push(book);
                 });
+            }
 
-                document.getElementById("table").innerHTML = table;
+            for(let group in groupedData) {
+                if(activeGroupFilter !== 'None') {
+                    html += `<tr><td colspan="6" class="group-header">── ${group} ──────────────────</td></tr>`;
+                }
+                groupedData[group].forEach(book => {
+                    const isBookIssued = book.status === 'Issued';
+                    const overdue = isBookIssued && isOverdue(book.dueDate);
+                    const rowCls = overdue ? 'row-overdue' : '';
+                    
+                    const badgeCls = isBookIssued ? 'badge-issued' : 'badge-available';
+                    const genreCls = getGenreBadgeColor(book.genre);
+                    
+                    const safeTitle = book.title ? book.title.replace(/'/g, "\\'") : '';
+                    const safeAuthor = book.author ? book.author.replace(/'/g, "\\'") : '';
+                    const safeGenre = book.genre ? book.genre.replace(/'/g, "\\'") : '';
+                    
+                    const memberName = book.issuedTo ? book.issuedTo.name : '-';
+                    const dueDateStr = book.dueDate ? book.dueDate : '-';
+                    const fineRender = book.fineAmount > 0 ? `<span class="fine-red">₹${book.fineAmount}</span>` : `<span class="fine-green">₹0</span>`;
+                    
+                    let statusRender = `<span class="badge ${badgeCls}">${book.status}</span>`;
+                    if(overdue) statusRender += `<br><span class="badge badge-overdue">OVERDUE</span>`;
+
+                    html += `<tr class="${rowCls}">
+                                <td><strong>#${book.bookId}</strong></td>
+                                <td>
+                                    <div style="font-weight:600; margin-bottom: 4px;">${book.title}</div>
+                                    <div style="font-size: 0.8rem; color: var(--muted); margin-bottom: 6px;">by ${book.author}</div>
+                                    <span class="badge ${genreCls}">${book.genre || 'Unknown'}</span>
+                                </td>
+                                <td>${statusRender}</td>
+                                <td style="font-size: 0.85rem;">
+                                    <div style="color:var(--muted)">To: <span style="color:#fff">${memberName}</span></div>
+                                    <div style="color:var(--muted); margin-top:4px;">Due: <span style="color:#fff">${dueDateStr}</span></div>
+                                </td>
+                                <td>${fineRender}</td>
+                                <td>
+                                    <div class="action-btns">
+                                        ${!isBookIssued ? `<button class="btn-pill btn-issue" onclick="openIssueModal(${book.bookId}, '${safeTitle}')">Issue</button>` : ''}
+                                        ${isBookIssued ? `<button class="btn-pill btn-return" onclick="returnBook(${book.bookId})">Return</button>` : ''}
+                                        <button class="btn-pill btn-edit" onclick="openEditModal(${book.bookId}, '${safeTitle}', '${safeAuthor}', '${safeGenre}', '${book.status}')">Edit</button>
+                                        <button class="btn-pill btn-delete" onclick="openDeleteModal(${book.bookId}, '${safeTitle}')">Delete</button>
+                                    </div>
+                                </td>
+                             </tr>`;
+                });
+            }
+            html += `</tbody>`;
+            table.innerHTML = html;
+        }
+
+        // ---------- Books Search Logic ---------- //
+
+        function resetIdDropdown() {
+            selectedFilterId = null;
+            isIdCompulsory = false;
+            searchResultsCache = allBooksCache;
+            
+            document.getElementById('selectedIdText').innerText = '';
+            document.getElementById('idCheck').style.display = 'none';
+            document.getElementById('idDropdownBtn').classList.remove('compulsory-glow');
+            document.getElementById('compulsoryWarning').style.display = 'none';
+            document.getElementById('searchBtn').disabled = false;
+            document.getElementById('searchBtn').style.opacity = '1';
+            document.getElementById('idOptions').innerHTML = '';
+        }
+
+        function getAllBooks() {
+            document.getElementById("searchInput").value = "";
+            document.getElementById("table").innerHTML = `<tr><td colspan="6"><div class="loader-container"><div class="spinner"></div></div></td></tr>`;
+            fetch("http://localhost:8080/books/all")
+            .then(res => res.json())
+            .then(data => {
+                allBooksCache = data;
+                searchResultsCache = data;
+                resetIdDropdown();
+                updateStats(data);
+                renderTable(data);
+            })
+            .catch(err => showToast("Network Error: Failed to fetch books", "error"));
+        }
+
+        function handleSearchLive() {
+            const query = document.getElementById("searchInput").value.trim();
+            if(!query) {
+                searchResultsCache = allBooksCache;
+                resetIdDropdown();
+                updateStats(allBooksCache);
+                renderTable(allBooksCache);
+                return;
+            }
+            
+            clearTimeout(debounceTimer);
+            document.getElementById("table").innerHTML = `<tr><td colspan="6"><div class="loader-container"><div class="spinner"></div></div></td></tr>`;
+            debounceTimer = setTimeout(() => {
+                fetch("http://localhost:8080/books/search?query=" + encodeURIComponent(query))
+                .then(res => res.json())
+                .then(data => processSearchResults(data))
+                .catch(err => showToast("Network Error: Failed to search books", "error"));
+            }, 300);
+        }
+
+        function checkDuplicates(data) {
+            const seen = new Set();
+            for(let i=0; i<data.length; i++) {
+                const key = data[i].title.toLowerCase() + '|' + data[i].author.toLowerCase();
+                if(seen.has(key)) return true;
+                seen.add(key);
+            }
+            return false;
+        }
+
+        function processSearchResults(data) {
+            searchResultsCache = data;
+            
+            const optionsDiv = document.getElementById('idOptions');
+            optionsDiv.innerHTML = '';
+            
+            if(data.length === 0) {
+                optionsDiv.innerHTML = '<div class="id-dropdown-option">No IDs</div>';
+            } else {
+                data.forEach(b => {
+                    optionsDiv.innerHTML += `<div class="id-dropdown-option" onclick="selectId(${b.bookId})">ID #${b.bookId}</div>`;
+                });
+            }
+
+            const duplicatesExist = checkDuplicates(data);
+            const wrapper = document.getElementById('idDropdownBtn');
+            const warning = document.getElementById('compulsoryWarning');
+            const sBtn = document.getElementById('searchBtn');
+
+            if(duplicatesExist && data.length > 1) {
+                isIdCompulsory = true;
+                wrapper.classList.add('compulsory-glow');
+                warning.style.display = 'block';
+                sBtn.disabled = true;
+                sBtn.style.opacity = '0.5';
+                
+                if(!selectedFilterId) {
+                    document.getElementById('table').innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 40px; color: #f59e0b; font-weight: 600;">Multiple matches found.<br><br>Please select an Exact ID from the dropdown above to continue.</td></tr>`;
+                    return; 
+                }
+            } else {
+                isIdCompulsory = false;
+                wrapper.classList.remove('compulsory-glow');
+                warning.style.display = 'none';
+                sBtn.disabled = false;
+                sBtn.style.opacity = '1';
+
+                if(selectedFilterId && !data.find(b => b.bookId === selectedFilterId)) {
+                    selectedFilterId = null;
+                    document.getElementById('selectedIdText').innerText = '';
+                    document.getElementById('idCheck').style.display = 'none';
+                }
+            }
+
+            let tableData = data;
+            if(selectedFilterId) tableData = data.filter(b => b.bookId === selectedFilterId);
+            renderTable(tableData);
+        }
+
+        function selectId(id) {
+            selectedFilterId = id;
+            document.getElementById('selectedIdText').innerText = '#' + id;
+            document.getElementById('idCheck').style.display = 'inline';
+            document.getElementById('idOptions').classList.remove('show');
+            document.getElementById('compulsoryWarning').style.display = 'none';
+            document.getElementById('idDropdownBtn').classList.remove('compulsory-glow');
+            document.getElementById('searchBtn').disabled = false;
+            document.getElementById('searchBtn').style.opacity = '1';
+            
+            const item = searchResultsCache.find(b => b.bookId === id);
+            renderTable(item ? [item] : []);
+        }
+
+        // ---------- Books Actions ---------- //
+
+        function openIssueModal(bookId, title) {
+            document.getElementById("issueBookId").value = bookId;
+            document.getElementById("issueBookTitle").innerText = title;
+            const select = document.getElementById("issueMemberSelect");
+            select.innerHTML = '<option value="" disabled selected>Loading members...</option>';
+            document.getElementById("issueModal").classList.add("show");
+
+            fetch("http://localhost:8080/members/all")
+            .then(res => res.json())
+            .then(members => {
+                if(members.length === 0) {
+                    select.innerHTML = '<option value="" disabled selected>No members found. Please add a member first.</option>';
+                } else {
+                    select.innerHTML = '<option value="" disabled selected>Select a Member...</option>';
+                    members.forEach(m => {
+                        select.innerHTML += `<option value="${m.memberId}">${m.name} (${m.email})</option>`;
+                    });
+                }
+            })
+            .catch(() => select.innerHTML = '<option value="" disabled selected>Error loading members.</option>');
+        }
+
+        function closeIssueModal() { document.getElementById("issueModal").classList.remove("show"); }
+
+        function executeIssue() {
+            const bookId = document.getElementById("issueBookId").value;
+            const memberId = document.getElementById("issueMemberSelect").value;
+            if(!memberId) return showToast("Please select a member to issue the book.", "error");
+
+            fetch(`http://localhost:8080/books/issue/${bookId}?memberId=${memberId}`, { method: "PUT" })
+            .then(errorCheck).then(() => {
+                showToast(`Book #${bookId} Issued Successfully!`, "success");
+                closeIssueModal();
+                getAllBooks(); // refresh all cache state
+            }).catch(err => showToast(err.message, "error"));
+        }
+
+        function returnBook(id) {
+            fetch("http://localhost:8080/books/return/" + id, { method: "PUT" })
+            .then(errorCheck).then((res) => { 
+                let msg = `Book #${id} Returned!`;
+                if(res.fineAmount > 0) msg += ` Fine assessed: ₹${res.fineAmount}`;
+                showToast(msg, "success"); 
+                getAllBooks(); // refresh all cache state
+            }).catch(err => showToast(err.message, "error"));
+        }
+
+        function openEditModal(id, title, author, genre, status) {
+            document.getElementById("editId").value = id;
+            document.getElementById("editTitle").value = title;
+            document.getElementById("editAuthor").value = author;
+            document.getElementById("editGenre").value = genre || '';
+            document.getElementById("editStatus").value = status;
+            document.getElementById("editModal").classList.add("show");
+        }
+        function closeEditModal() { document.getElementById("editModal").classList.remove("show"); }
+
+        function saveEdit() {
+            const id = document.getElementById("editId").value;
+            const title = document.getElementById("editTitle").value.trim();
+            const author = document.getElementById("editAuthor").value.trim();
+            const genre = document.getElementById("editGenre").value;
+            const status = document.getElementById("editStatus").value;
+
+            if(!title || !author || !genre) return showToast("Title, Author, and Genre cannot be empty", "error");
+
+            fetch("http://localhost:8080/books/update/" + id, {
+                method: "PUT", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, author, genre, status })
+            }).then(errorCheck).then(() => {
+                showToast(`Book #${id} Updated!`, "success");
+                closeEditModal();
+                getAllBooks();
+            }).catch(err => showToast(err.message, "error"));
+        }
+
+        function openDeleteModal(id, title) {
+            document.getElementById("deleteId").value = id;
+            document.getElementById("deleteBookInfo").innerText = title + " (ID: " + id + ")";
+            document.getElementById("deleteModal").classList.add("show");
+        }
+        function closeDeleteModal() { document.getElementById("deleteModal").classList.remove("show"); }
+
+        function executeDelete() {
+            const id = document.getElementById("deleteId").value;
+            fetch("http://localhost:8080/books/delete/" + id, { method: "DELETE" })
+            .then(() => {
+                showToast(`Book #${id} Deleted!`, "success");
+                closeDeleteModal();
+                getAllBooks();
+            }).catch(() => showToast("Error deleting book", "error"));
+        }
+
+        // ---------- Members Handling ---------- //
+        
+        function getMemberMetrics(memberId) {
+            let active = 0;
+            let fines = 0;
+            allBooksCache.forEach(b => {
+                if(b.status === 'Issued' && b.issuedTo && b.issuedTo.memberId === memberId) {
+                    active++;
+                    if(b.fineAmount > 0) fines += b.fineAmount;
+                }
             });
-    }
+            return { active, fines };
+        }
 
-    function issue(id) {
-        fetch("http://localhost:8080/books/issue/" + id, { method: "PUT" })
-            .then(() => getAllBooks());
-    }
+        function updateMemberStats(members) {
+            let total = members.length;
+            let withIssues = 0;
+            let withFines = 0;
 
-    function returnBook(id) {
-        fetch("http://localhost:8080/books/return/" + id, { method: "PUT" })
-            .then(() => getAllBooks());
-    }
+            members.forEach(m => {
+                const metrics = getMemberMetrics(m.memberId);
+                if(metrics.active > 0) withIssues++;
+                if(metrics.fines > 0) withFines++;
+            });
 
-    function deleteBook(id) {
-        fetch("http://localhost:8080/books/delete/" + id, { method: "DELETE" })
-            .then(() => getAllBooks());
-    }
+            document.getElementById('statMembersTotal').innerText = total;
+            document.getElementById('statMembersIssues').innerText = withIssues;
+            document.getElementById('statMembersFines').innerText = withFines;
+        }
 
-</script>
+        function renderMembersTable(members) {
+            const table = document.getElementById("membersTable");
+            let html = `<thead><tr><th>ID</th><th>Name</th><th>Email & Phone</th><th>Membership Date</th><th>Books Issued</th><th>Actions</th></tr></thead><tbody>`;
+            if(members.length === 0) {
+                html += `<tr><td colspan="6" style="text-align:center; padding: 40px; color: var(--muted)">No members found.</td></tr></tbody>`;
+                table.innerHTML = html;
+                return;
+            }
 
+            members.forEach(m => {
+                const metrics = getMemberMetrics(m.memberId);
+                const safeName = m.name ? m.name.replace(/'/g, "\\'") : '';
+                const safeEmail = m.email ? m.email.replace(/'/g, "\\'") : '';
+                const safePhone = m.phone ? m.phone.replace(/'/g, "\\'") : '';
+                
+                html += `<tr>
+                            <td><strong>#${m.memberId}</strong></td>
+                            <td style="font-weight:600">${m.name}</td>
+                            <td>
+                                <div>${m.email}</div>
+                                <div style="font-size: 0.8rem; color: var(--muted); margin-top: 4px;">${m.phone || '-'}</div>
+                            </td>
+                            <td>${formatMemDate(m.membershipDate)}</td>
+                            <td>${getMemberBooksBadge(metrics.active)}</td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn-pill btn-edit" onclick="openEditMemberModal(${m.memberId}, '${safeName}', '${safeEmail}', '${safePhone}')">Edit</button>
+                                    <button class="btn-pill btn-delete" onclick="openDeleteMemberModal(${m.memberId}, '${safeName}', ${metrics.active})">Delete</button>
+                                </div>
+                            </td>
+                         </tr>`;
+            });
+            html += `</tbody>`;
+            table.innerHTML = html;
+        }
+
+        function getAllMembers() {
+            document.getElementById("memberSearchInput").value = "";
+            document.getElementById("membersTable").innerHTML = `<tr><td colspan="6"><div class="loader-container"><div class="spinner"></div></div></td></tr>`;
+            fetch("http://localhost:8080/members/all")
+            .then(res => res.json())
+            .then(data => {
+                updateMemberStats(data);
+                renderMembersTable(data);
+            })
+            .catch(err => showToast("Network Error: Failed to fetch members", "error"));
+        }
+
+        function handleMemberSearchLive() {
+            const query = document.getElementById("memberSearchInput").value.trim();
+            if(!query) return getAllMembers();
+            
+            clearTimeout(memberDebounceTimer);
+            document.getElementById("membersTable").innerHTML = `<tr><td colspan="6"><div class="loader-container"><div class="spinner"></div></div></td></tr>`;
+            memberDebounceTimer = setTimeout(() => {
+                fetch("http://localhost:8080/members/search?query=" + encodeURIComponent(query))
+                .then(res => res.json())
+                .then(data => {
+                    renderMembersTable(data);
+                })
+                .catch(err => showToast("Network Error: Failed to search members", "error"));
+            }, 300);
+        }
+
+        function openEditMemberModal(id, name, email, phone) {
+            document.getElementById("editMemberId").value = id;
+            document.getElementById("editMemberName").value = name;
+            document.getElementById("editMemberEmail").value = email;
+            document.getElementById("editMemberPhone").value = phone || '';
+            document.getElementById("editMemberModal").classList.add("show");
+        }
+        function closeEditMemberModal() { document.getElementById("editMemberModal").classList.remove("show"); }
+
+        function saveEditMember() {
+            const id = document.getElementById("editMemberId").value;
+            const name = document.getElementById("editMemberName").value.trim();
+            const email = document.getElementById("editMemberEmail").value.trim();
+            const phone = document.getElementById("editMemberPhone").value.trim();
+
+            if(!name || !email) return showToast("Name and Email are required", "error");
+
+            fetch("http://localhost:8080/members/update/" + id, {
+                method: "PUT", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, email, phone })
+            }).then(errorCheck).then(() => {
+                showToast(`Member #${id} Updated!`, "success");
+                closeEditMemberModal();
+                handleMemberSearchLive();
+            }).catch(err => showToast(err.message, "error"));
+        }
+
+        function openDeleteMemberModal(id, name, activeIssues) {
+            document.getElementById("deleteMemberId").value = id;
+            document.getElementById("deleteMemberInfo").innerText = name + " (ID: " + id + ")";
+            const warnText = document.getElementById("deleteMemberWarning");
+            const confBtn = document.getElementById("deleteMemberConfirmBtn");
+
+            if(activeIssues > 0) {
+                warnText.innerText = `This member currently has ${activeIssues} book(s) issued. Please return them before deleting.`;
+                warnText.style.display = "block";
+                confBtn.disabled = true;
+                confBtn.style.opacity = '0.5';
+                confBtn.style.cursor = 'not-allowed';
+            } else {
+                warnText.style.display = "none";
+                confBtn.disabled = false;
+                confBtn.style.opacity = '1';
+                confBtn.style.cursor = 'pointer';
+            }
+
+            document.getElementById("deleteMemberModal").classList.add("show");
+        }
+        function closeDeleteMemberModal() { document.getElementById("deleteMemberModal").classList.remove("show"); }
+
+        function executeDeleteMember() {
+            const id = document.getElementById("deleteMemberId").value;
+            fetch("http://localhost:8080/members/delete/" + id, { method: "DELETE" })
+            .then(async res => {
+                if(!res.ok) throw new Error("Error deleting member");
+                const text = await res.text();
+                showToast(`Member #${id} Deleted!`, "success");
+                closeDeleteMemberModal();
+                handleMemberSearchLive();
+            }).catch(() => showToast("Error deleting member", "error"));
+        }
+
+        // ========== LOGS TAB ========== //
+
+        let allLogsCache = [];
+        let activeLogFilter = 'all';
+
+        function setLogFilter(filter) {
+            activeLogFilter = filter;
+            document.querySelectorAll('.btn-filter').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('log-filter-all').classList.remove('active');
+            document.getElementById('log-filter-book').classList.remove('active');
+            document.getElementById('log-filter-member').classList.remove('active');
+            document.getElementById('log-filter-' + filter).classList.add('active');
+
+            const idInput  = document.getElementById('logFilterId');
+            const goBtn    = document.getElementById('logFilterGoBtn');
+
+            if (filter === 'all') {
+                idInput.style.display  = 'none';
+                goBtn.style.display    = 'none';
+                idInput.value = '';
+                renderLogsTable(allLogsCache);
+            } else {
+                idInput.placeholder = filter === 'book' ? 'Book ID...' : 'Member ID...';
+                idInput.style.display = 'inline-block';
+                goBtn.style.display   = 'inline-block';
+                idInput.value = '';
+            }
+        }
+
+        function applyLogFilter() {
+            const id = parseInt(document.getElementById('logFilterId').value);
+            if (!id || id < 1) return showToast('Please enter a valid ID', 'error');
+
+            const url = activeLogFilter === 'book'
+                ? `http://localhost:8080/transactions/book/${id}`
+                : `http://localhost:8080/transactions/member/${id}`;
+
+            document.getElementById('logsTable').innerHTML =
+                `<tr><td colspan="8"><div class="loader-container"><div class="spinner"></div></div></td></tr>`;
+
+            fetch(url)
+            .then(res => { if(!res.ok) throw new Error('Not found'); return res.json(); })
+            .then(data => renderLogsTable(data))
+            .catch(() => showToast('No records found for that ID', 'error'));
+        }
+
+        function loadAllLogs() {
+            document.getElementById('logsTable').innerHTML =
+                `<tr><td colspan="8"><div class="loader-container"><div class="spinner"></div></div></td></tr>`;
+            fetch('http://localhost:8080/transactions/all')
+            .then(res => res.json())
+            .then(data => {
+                allLogsCache = data;
+                updateLogStats(data);
+                // respect active filter
+                if (activeLogFilter === 'all') {
+                    renderLogsTable(data);
+                } else {
+                    const id = parseInt(document.getElementById('logFilterId').value);
+                    if (id) applyLogFilter(); else renderLogsTable(data);
+                }
+            })
+            .catch(() => showToast('Failed to load transaction logs', 'error'));
+        }
+
+        function updateLogStats(data) {
+            let active   = data.filter(t => t.status === 'Active').length;
+            let returned = data.filter(t => t.status === 'Returned').length;
+            let fines    = data.reduce((sum, t) => sum + (t.fineAmount || 0), 0);
+            document.getElementById('statLogTotal').innerText    = data.length;
+            document.getElementById('statLogActive').innerText   = active;
+            document.getElementById('statLogReturned').innerText = returned;
+            document.getElementById('statLogFines').innerText    = '₹' + fines.toFixed(2);
+        }
+
+        function renderLogsTable(data) {
+            const table = document.getElementById('logsTable');
+            let html = `<thead><tr>
+                <th>#</th>
+                <th>Book</th>
+                <th>Member</th>
+                <th>Issued</th>
+                <th>Due Date</th>
+                <th>Returned</th>
+                <th>Fine</th>
+                <th>Status</th>
+            </tr></thead><tbody>`;
+
+            if (!data || data.length === 0) {
+                html += `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">No transaction logs found.</td></tr></tbody>`;
+                table.innerHTML = html;
+                return;
+            }
+
+            data.forEach(tx => {
+                const statusBadge = tx.status === 'Active'
+                    ? `<span class="badge badge-active">Active</span>`
+                    : `<span class="badge badge-returned">Returned</span>`;
+
+                const fineRender = tx.fineAmount > 0
+                    ? `<span class="fine-red">₹${tx.fineAmount.toFixed(2)}</span>`
+                    : `<span class="fine-green">₹0</span>`;
+
+                const returnedDateStr = tx.returnedDate ? formatMemDate(tx.returnedDate) : '—';
+                const issuedDateStr   = tx.issuedDate   ? formatMemDate(tx.issuedDate)   : '—';
+                const dueDateStr      = tx.dueDate      ? formatMemDate(tx.dueDate)       : '—';
+
+                const bookTitle  = tx.book   ? `<strong>${tx.book.title}</strong><div style="font-size:0.78rem;color:var(--muted)">ID #${tx.book.bookId}</div>` : '—';
+                const memberName = tx.member ? `${tx.member.name}<div style="font-size:0.78rem;color:var(--muted)">ID #${tx.member.memberId}</div>` : '—';
+
+                const rowAccent = tx.status === 'Active' ? 'border-left:3px solid #fbbf24;' : '';
+
+                html += `<tr style="${rowAccent}">
+                    <td><strong>#${tx.transactionId}</strong></td>
+                    <td>${bookTitle}</td>
+                    <td>${memberName}</td>
+                    <td>${issuedDateStr}</td>
+                    <td>${dueDateStr}</td>
+                    <td>${returnedDateStr}</td>
+                    <td>${fineRender}</td>
+                    <td>${statusBadge}</td>
+                </tr>`;
+            });
+
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+    </script>
 </body>
 </html>
